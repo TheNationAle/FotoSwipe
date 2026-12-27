@@ -1,0 +1,14 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen
+      - run: xcodebuild -project FotoSwipe.xcodeproj -target FotoSwipe -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO SYMROOT=$PWD/build
+      - run: mkdir Payload && cp -r build/Release-iphoneos/FotoSwipe.app Payload/ && zip -r FotoSwipe.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FotoSwipe
+          path: FotoSwipe.ipa
