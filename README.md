@@ -1,19 +1,69 @@
 # FotoSwipe
 
-INSTALLAZIONE (da Windows)
-1. Crea un account su github.com e un repository privato.
-2. Carica Sources e project.yml (Add file > Upload files).
-3. Add file > Create new file, nome: .github/workflows/build.yml, incolla il contenuto di build.yml.
-4. Scheda Actions: a build finita scarica "FotoSwipe" (zip con dentro il file .ipa).
-   Se fallisce, copia l'errore e mandalo a Claude.
-5. Installa Sideloadly (sideloadly.io), collega l'iPhone, trascina l'ipa, usa il tuo Apple ID.
-6. Su iPhone: attiva Impostazioni > Privacy e sicurezza > Modalità sviluppatore,
-   poi autorizza il profilo in Impostazioni > Generali > VPN e gestione dispositivi.
-Con Apple ID gratuito l'app scade dopo 7 giorni: reinstallala sopra, senza cancellarla.
+App per iPhone per riordinare la galleria mese per mese: scorri a destra per **tenere**, a sinistra per **scartare**, ed esporta un mese per salvarlo sul PC. Non è sull'App Store: si installa a mano. Questa guida è per **Windows**.
 
-FOTO SUL PC
-1. Apri un mese e tocca l'icona con la freccia in giù.
-2. Collega il cavo, apri "Dispositivi Apple" sul PC > iPhone > File > FotoSwipe.
-3. Salva sul PC la cartella del mese (es. 2026-03).
-4. Controlla i file sul PC PRIMA di eliminare le foto dal telefono.
-L'esportazione occupa spazio sull'iPhone: poi cancella la cartella dall'app File.
+## ⚠️ Da leggere prima
+
+- **L'app scade dopo 7 giorni** con un Apple ID gratuito. Poi non si apre più finché non la reinstalli (vedi "Rinnovo").
+- **L'app cancella davvero foto e video.** Finiscono in "Eliminati di recente" per circa 30 giorni, poi sono persi.
+- **Con Foto di iCloud attivo**, ciò che elimini sparisce anche da iCloud e dagli altri dispositivi.
+- **Fai un backup** prima del primo utilizzo.
+- È un progetto amatoriale, senza garanzie: lo usi a tuo rischio.
+- Sideloadly è un programma di **terze parti** e ti chiede Apple ID e password. Se non ti fidi, usa un Apple ID secondario.
+- Con un Apple ID gratuito puoi avere al massimo **3 app** installate in questo modo.
+
+## Cosa serve
+
+- iPhone con **iOS 16 o successivo**
+- PC Windows e cavo USB (meglio originale)
+- Un Apple ID
+- **iTunes** e **iCloud** scaricati dal sito Apple (non dal Microsoft Store)
+- **Sideloadly**, solo da https://sideloadly.io
+
+## Installazione
+
+1. In questa pagina GitHub apri **Releases** (a destra, oppure in basso da telefono).
+2. Nell'ultima versione, sotto **Assets**, scarica **FotoSwipe.ipa**. Non scaricare "Source code".
+3. Installa iTunes e Sideloadly, poi riavvia il PC.
+4. Collega l'iPhone, sbloccalo, tocca **Autorizza** e inserisci il codice.
+5. Apri iTunes e controlla che in alto a sinistra compaia l'icona del telefono.
+6. Apri Sideloadly e controlla che in **iDevice** ci sia il tuo iPhone.
+7. Trascina **FotoSwipe.ipa** sull'icona IPA.
+8. Scrivi il tuo **Apple ID**, premi **Start** e inserisci password ed eventuale codice di verifica.
+9. Aspetta **Done**. Tieni l'iPhone sbloccato nel frattempo.
+10. Su iPhone: **Impostazioni > Generali > VPN e gestione dispositivi** > tocca il tuo Apple ID > **Autorizza**.
+11. Su iPhone: **Impostazioni > Privacy e sicurezza > Modalità sviluppatore** > attiva e riavvia.
+12. Apri FotoSwipe e consenti l'**accesso completo** alle foto.
+
+## Rinnovo (ogni 7 giorni)
+
+Ripeti i passi 4 e 6-9 con **lo stesso Apple ID e lo stesso file .ipa**.
+**Non cancellare l'app** dal telefono: perderesti le scelte già fatte, le icone dei mesi e le cartelle esportate ancora nell'app.
+
+## Come si usa
+
+- Tocca un mese e scorri: destra = tieni, sinistra = scarta. La freccia annulla le ultime scelte fatte finché resti in quella schermata.
+- Nulla viene cancellato finché non apri **Scartate** e premi **Elimina tutte** (iOS chiede conferma).
+- In **Scartate**, tocca una foto per recuperarla.
+- **Spunta verde**: mese rivisto del tutto.
+- **Icona computer**: la metti tu tenendo premuto sul mese. Non verifica la copia.
+
+## Salvare un mese sul PC
+
+1. Apri il mese, tocca la **freccia in giù** e aspetta "Fatto", con l'app aperta.
+2. Collega il telefono e apri iTunes > icona telefono > **Condivisione file** > **FotoSwipe**.
+3. Seleziona la cartella del mese (es. `2026-03`) e premi **Salva**.
+4. **Apri i file sul PC e controllali** prima di eliminare qualcosa dal telefono.
+5. Per liberare spazio: app **File > iPhone > FotoSwipe**, elimina la cartella.
+
+L'esportazione richiede spazio libero sull'iPhone. Una Live Photo diventa due file (foto e video). Per i file `.HEIC` Windows può richiedere l'estensione immagini HEIF.
+
+## Problemi comuni
+
+| Problema | Soluzione |
+|---|---|
+| "Device disappeared" o iPhone non rilevato | Cambia cavo e porta USB, tieni il telefono sbloccato, riavvia tutto |
+| iTunes: errore 0xE800000A | Disinstalla tutti i programmi Apple, riavvia, reinstalla iTunes dal sito Apple |
+| "Sviluppatore non attendibile" | Passo 10 |
+| Richiesta di Modalità sviluppatore | Passo 11 |
+| L'app non si apre dopo una settimana | È scaduta: vedi "Rinnovo" |
