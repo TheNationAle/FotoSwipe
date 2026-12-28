@@ -1,8 +1,10 @@
 import SwiftUI
 import Photos
+import AVFoundation
 
 @main struct FotoSwipeApp: App {
     @StateObject var lib = Library()
+    init() { try? AVAudioSession.sharedInstance().setCategory(.playback) }
     var body: some Scene { WindowGroup { MonthsView().environmentObject(lib) } }
 }
 
@@ -15,6 +17,10 @@ struct Month: Identifiable { let id: String; let assets: [PHAsset] }
         didSet { UserDefaults.standard.set(Array(trash), forKey: "trash") } }
     @Published var kept = Set(UserDefaults.standard.stringArray(forKey: "kept") ?? []) {
         didSet { UserDefaults.standard.set(Array(kept), forKey: "kept") } }
+
+    @Published var onPC = Set(UserDefaults.standard.stringArray(forKey: "onPC") ?? []) {
+        didSet { UserDefaults.standard.set(Array(onPC), forKey: "onPC") } }
+    func reviewed(_ m: Month) -> Bool { m.assets.allSatisfy { kept.contains($0.localIdentifier) || trash.contains($0.localIdentifier) } }
 
     func start() async {
         let s = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
@@ -48,24 +54,55 @@ func title(_ id: String) -> String {
     return "\(f.standaloneMonthSymbols[Int(p[1])! - 1].capitalized) \(p[0])"
 }
 
+struct Backdrop: View {
+    var body: some View {
+        LinearGradient(colors: [Color.indigo.opacity(0.35), Color(.systemBackground), Color.pink.opacity(0.2)],
+            startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+    }
+}
+
 struct MonthsView: View {
     @EnvironmentObject var lib: Library
     var body: some View {
         NavigationStack {
-            List {
-                if lib.denied { Text("Consenti l'accesso in Impostazioni > FotoSwipe > Foto") }
-                ForEach(Array(Set(lib.months.map { String($0.id.prefix(4)) })).sorted(by: >), id: \.self) { year in
-                    Section(year) {
-                        ForEach(lib.months.filter { $0.id.hasPrefix(year) }) { m in
-                            NavigationLink { MonthView(id: m.id) } label: {
-                                HStack { Text(title(m.id)); Spacer(); Text("\(m.assets.count)").foregroundStyle(.secondary) }
-                            }
-                        }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    if lib.denied { Text("Consenti l'accesso in Impostazioni > FotoSwipe > Foto") }
+                    ForEach(Array(Set(lib.months.map { String($0.id.prefix(4)) })).sorted(by: >), id: \.self) { year in
+                        Text(year).font(.title2.bold()).padding(.top)
+                        ForEach(lib.months.filter { $0.id.hasPrefix(year) }) { m in row(m) }
                     }
-                }
+                    Text("Tieni premuto un mese per segnarlo come salvato sul PC").font(.footnote).foregroundStyle(.secondary)
+                }.padding()
             }
+            .background(Backdrop())
             .navigationTitle("Le mie foto")
         }
         .task { await lib.start() }
+    }
+    func row(_ m: Month) -> some View {
+        NavigationLink { MonthView(id: m.id) } label: {
+            HStack(spacing: 14) {
+                if let a = m.assets.first {
+                    Thumb(asset: a).id(a.localIdentifier).frame(width: 64, height: 64)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                VStack(alignment: .leading) {
+                    Text(title(m.id)).font(.headline)
+                    Text("\(m.assets.count) elementi").font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if lib.reviewed(m) { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                if lib.onPC.contains(m.id) { Image(systemName: "desktopcomputer").foregroundStyle(.blue) }
+            }
+            .font(.title3).padding(12)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(lib.onPC.contains(m.id) ? "Togli \"salvato sul PC\"" : "Segna come salvato sul PC") {
+                if lib.onPC.remove(m.id) == nil { lib.onPC.insert(m.id) }
+            }
+        }
     }
 }
