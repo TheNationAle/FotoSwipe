@@ -67,3 +67,24 @@ L'esportazione richiede spazio libero sull'iPhone. Una Live Photo diventa due fi
 | "Sviluppatore non attendibile" | Passo 10 |
 | Richiesta di Modalità sviluppatore | Passo 11 |
 | L'app non si apre dopo una settimana | È scaduta: vedi "Rinnovo" |
+
+---
+
+# Versione Android
+
+Serve **Android 11 o successivo**. Non serve il PC per installare e **non scade dopo 7 giorni**. Le sezioni sopra riguardano solo iPhone.
+
+## Installazione
+1. Dal telefono apri **Releases**, scegli la release Android e scarica il file **.apk**.
+2. Apri il file. Se richiesto, consenti al browser di **installare app sconosciute**, poi disattiva di nuovo il permesso.
+3. Play Protect può mostrare un avviso: l'app non viene dal Play Store. Installala solo se ti fidi di chi te l'ha inviata.
+4. All'avvio scegli **Consenti tutto** per foto e video.
+
+## Avvertenze
+- "Elimina tutte" sposta nel **cestino** di Android (circa 30 giorni), al massimo 2000 elementi per volta.
+- Se usi il backup di Google Foto o simili, controlla come gestisce le eliminazioni.
+- Disinstallando l'app perdi le scelte fatte e le icone.
+- Le "foto in movimento" si vedono come foto normali.
+
+## Foto sul PC
+Apri il mese, premi **Salva** e aspetta "Fatto". Collega il cavo, scegli **Trasferimento file** sul telefono e, da Windows, copia `Download/FotoSwipe/AAAA-MM`. Controlla i file sul PC prima di eliminare. Poi puoi cancellare la cartella dal telefono.
