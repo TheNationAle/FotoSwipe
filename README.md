@@ -68,6 +68,9 @@ L'esportazione richiede spazio libero sull'iPhone. Una Live Photo diventa due fi
 | Richiesta di Modalità sviluppatore | Passo 11 |
 | L'app non si apre dopo una settimana | È scaduta: vedi "Rinnovo" |
 
+## Salvare un anno intero (iPhone e Android)
+Nella schermata dei mesi premi **Salva anno** accanto all'anno e lascia l'app aperta fino a "Fatto". Ottieni una cartella (es. `2026`) con una sottocartella per ogni mese, da copiare sul PC come quella di un mese. Serve molto spazio libero sul telefono.
+
 ---
 
 # Versione Android

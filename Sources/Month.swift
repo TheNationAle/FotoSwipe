@@ -39,6 +39,12 @@ struct MonthView: View {
                                 .padding().background(drag.width > 0 ? .green : .red, in: Capsule())
                         }
                     }
+                    .overlay(alignment: .bottomTrailing) {
+                        if a.isFavorite {
+                            Image(systemName: "heart.fill").font(.title).foregroundStyle(.white)
+                                .shadow(radius: 3).padding(16).allowsHitTesting(false)
+                        }
+                    }
                     .shadow(radius: 14, y: 8)
                     .offset(x: drag.width).rotationEffect(.degrees(drag.width / 25))
                     .transition(.scale(scale: 0.9).combined(with: .opacity))

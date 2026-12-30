@@ -36,7 +36,7 @@ struct Month: Identifiable { let id: String; let assets: [PHAsset] }
         PHAsset.fetchAssets(with: o).enumerateObjects { a, _, _ in
             groups[f.string(from: a.creationDate ?? .distantPast), default: []].append(a)
         }
-        months = groups.keys.sorted(by: >).map { Month(id: $0, assets: groups[$0]!) }
+        months = groups.keys.sorted(by: >).map { Month(id: $0, assets: groups[$0]!.reversed()) }
     }
     nonisolated func photoLibraryDidChange(_ c: PHChange) { Task { @MainActor in self.reload() } }
 
@@ -63,13 +63,31 @@ struct Backdrop: View {
 
 struct MonthsView: View {
     @EnvironmentObject var lib: Library
+    @State private var status = ""
+    @State private var busy = false
+    func exportYear(_ year: String) async {
+        busy = true; UIApplication.shared.isIdleTimerDisabled = true
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.removeItem(at: docs.appendingPathComponent(year))
+        var bad = 0
+        for m in lib.months.filter({ $0.id.hasPrefix(year) }) {
+            let r = await export(m.assets, folder: "\(year)/\(m.id)") { status = "\(title(m.id)): \($0)" }
+            if !r.hasPrefix("Fatto") { bad += 1 }
+        }
+        status = bad == 0 ? "Fatto: cartella \(year) pronta" : "\(bad) mesi con errori: riprova"
+        busy = false; UIApplication.shared.isIdleTimerDisabled = false
+    }
     var body: some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     if lib.denied { Text("Consenti l'accesso in Impostazioni > FotoSwipe > Foto") }
                     ForEach(Array(Set(lib.months.map { String($0.id.prefix(4)) })).sorted(by: >), id: \.self) { year in
-                        Text(year).font(.title2.bold()).padding(.top)
+                        HStack {
+                            Text(year).font(.title2.bold())
+                            Spacer()
+                            Button { Task { await exportYear(year) } } label: { Label("Salva anno", systemImage: "square.and.arrow.down") }.disabled(busy)
+                        }.padding(.top)
                         ForEach(lib.months.filter { $0.id.hasPrefix(year) }) { m in row(m) }
                     }
                     Text("Tieni premuto un mese per segnarlo come salvato sul PC").font(.footnote).foregroundStyle(.secondary)
@@ -77,6 +95,9 @@ struct MonthsView: View {
             }
             .background(Backdrop())
             .navigationTitle("Le mie foto")
+            .safeAreaInset(edge: .bottom) {
+                if !status.isEmpty { Text(status).font(.footnote).padding(10).background(.regularMaterial, in: Capsule()) }
+            }
         }
         .task { await lib.start() }
     }
