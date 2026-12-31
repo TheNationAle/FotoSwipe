@@ -10,6 +10,7 @@ struct MonthView: View {
     @State private var history: [String] = []
     @State private var status = ""
     @State private var busy = false
+    @State private var confirmRestart = false
 
     var assets: [PHAsset] { lib.months.first { $0.id == id }?.assets ?? [] }
     var pending: [PHAsset] { assets.filter { !lib.kept.contains($0.localIdentifier) && !lib.trash.contains($0.localIdentifier) } }
@@ -39,6 +40,7 @@ struct MonthView: View {
                                 .padding().background(drag.width > 0 ? .green : .red, in: Capsule())
                         }
                     }
+                    .overlay(alignment: .topTrailing) { ShareButton(asset: a).padding(12) }
                     .overlay(alignment: .bottomTrailing) {
                         if a.isFavorite {
                             Image(systemName: "heart.fill").font(.title).foregroundStyle(.white)
@@ -68,11 +70,19 @@ struct MonthView: View {
                 Button("Annulla ultima scelta") { undo() }.disabled(history.isEmpty)
             }
             NavigationLink("Scartate (\(marked.count))") { GridView(id: id, onlyTrash: true) }
+            if assets.contains(where: { lib.kept.contains($0.localIdentifier) }) {
+                Button("Ricomincia il mese") { confirmRestart = true }
+            }
             if !status.isEmpty { Text(status).font(.footnote) }
         }
         .padding()
         .background(Backdrop())
         .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Rivedere di nuovo le foto tenute?", isPresented: $confirmRestart, titleVisibility: .visible) {
+            Button("Ricomincia") {
+                lib.kept.subtract(assets.map(\.localIdentifier)); history = []
+            }
+        }
         .navigationTitle(title(id))
         .toolbar {
             NavigationLink { GridView(id: id, onlyTrash: false) } label: { Image(systemName: "square.grid.3x3") }
@@ -120,6 +130,7 @@ struct GridView: View {
     @EnvironmentObject var lib: Library
     let id: String
     let onlyTrash: Bool
+    @State private var selected: PHAsset?
     var assets: [PHAsset] {
         (lib.months.first { $0.id == id }?.assets ?? []).filter { !onlyTrash || lib.trash.contains($0.localIdentifier) }
     }
@@ -129,11 +140,14 @@ struct GridView: View {
                 ForEach(assets, id: \.localIdentifier) { a in
                     Color.clear.aspectRatio(1, contentMode: .fit)
                         .overlay { Thumb(asset: a) }.clipped()
-                        .onTapGesture { if onlyTrash { lib.trash.remove(a.localIdentifier) } }
+                        .onTapGesture { selected = a }
                 }
             }
         }
-        .navigationTitle(onlyTrash ? "Tocca per recuperare" : title(id))
+        .fullScreenCover(isPresented: Binding(get: { selected != nil }, set: { if !$0 { selected = nil } })) {
+            if let a = selected { Viewer(asset: a) }
+        }
+        .navigationTitle(onlyTrash ? "Scartate" : title(id))
         .toolbar {
             if onlyTrash {
                 Button("Elimina tutte", role: .destructive) { Task { await lib.delete(assets) } }.disabled(assets.isEmpty)
@@ -195,4 +209,60 @@ struct LiveView: UIViewRepresentable {
         return v
     }
     func updateUIView(_ v: PHLivePhotoView, context: Context) {}
+}
+
+struct Viewer: View {
+    @EnvironmentObject var lib: Library
+    @Environment(\.dismiss) var dismiss
+    let asset: PHAsset
+    var body: some View {
+        let key = asset.localIdentifier
+        VStack(spacing: 16) {
+            HStack { Button("Chiudi") { dismiss() }; Spacer(); ShareButton(asset: asset) }
+            Media(asset: asset).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(lib.trash.contains(key) ? "Scelta attuale: scartata" : lib.kept.contains(key) ? "Scelta attuale: tenuta" : "Ancora da rivedere")
+            HStack(spacing: 40) {
+                Button("Scarta", role: .destructive) { lib.kept.remove(key); lib.trash.insert(key); dismiss() }
+                Button("Tieni") { lib.trash.remove(key); lib.kept.insert(key); dismiss() }.tint(.green)
+            }.buttonStyle(.borderedProminent).controlSize(.large)
+        }.padding()
+    }
+}
+
+struct ShareButton: View {
+    let asset: PHAsset
+    @State private var busy = false
+    var body: some View {
+        Button { Task { busy = true; await share(asset); busy = false } } label: {
+            Image(systemName: "square.and.arrow.up").font(.title3).padding(10).background(.regularMaterial, in: Circle())
+        }.disabled(busy)
+    }
+}
+
+@MainActor func share(_ a: PHAsset) async {
+    var item: Any?
+    if a.mediaType == .video {
+        let all = PHAssetResource.assetResources(for: a)
+        if let r = all.first(where: { $0.type == .fullSizeVideo }) ?? all.first(where: { $0.type == .video }) {
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("video." + (r.originalFilename as NSString).pathExtension.lowercased())
+            try? FileManager.default.removeItem(at: url)
+            let o = PHAssetResourceRequestOptions(); o.isNetworkAccessAllowed = true
+            if (try? await PHAssetResourceManager.default().writeData(for: r, toFile: url, options: o)) != nil { item = url }
+        }
+    } else {
+        item = await withCheckedContinuation { (c: CheckedContinuation<UIImage?, Never>) in
+            let o = PHImageRequestOptions(); o.isNetworkAccessAllowed = true
+            PHImageManager.default().requestImageDataAndOrientation(for: a, options: o) { data, _, _, _ in
+                c.resume(returning: data.flatMap { UIImage(data: $0) })
+            }
+        }
+    }
+    var top = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
+    while let p = top?.presentedViewController { top = p }
+    guard let item, let top else { return }
+    let vc = UIActivityViewController(activityItems: [item], applicationActivities: nil)
+    vc.popoverPresentationController?.sourceView = top.view
+    vc.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 1, height: 1)
+    top.present(vc, animated: true)
 }

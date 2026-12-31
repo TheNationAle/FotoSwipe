@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id(
 android {
     namespace = "it.personale.fotoswipe"
     compileSdk = 35
-    defaultConfig { applicationId = "it.personale.fotoswipe"; minSdk = 30; targetSdk = 35; versionCode = 2; versionName = "1.1" }
+    defaultConfig { applicationId = "it.personale.fotoswipe"; minSdk = 30; targetSdk = 35; versionCode = 3; versionName = "1.2" }
     signingConfigs { getByName("debug") { storeFile = file("key.p12"); storeType = "pkcs12"; storePassword = "fotoswipe"; keyAlias = "key"; keyPassword = "fotoswipe" } }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

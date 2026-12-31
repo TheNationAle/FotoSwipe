@@ -82,6 +82,13 @@ fun export(c: Context, items: List<Item>, month: String): String {
 fun title(m: String): String = SimpleDateFormat("LLLL yyyy", Locale.ITALY)
     .format(SimpleDateFormat("yyyy-MM", Locale.US).parse(m)!!).replaceFirstChar { it.uppercase() }
 
+fun share(c: Context, i: Item) {
+    val s = Intent(Intent.ACTION_SEND).setType(if (i.video) "video/*" else i.mime)
+        .putExtra(Intent.EXTRA_STREAM, i.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    s.clipData = ClipData.newRawUri("", i.uri)
+    c.startActivity(Intent.createChooser(s, "Condividi"))
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -106,6 +113,8 @@ class Saved(c: Context, private val name: String) {
     var grid by remember { mutableStateOf<Boolean?>(null) } // true = solo scartate
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf<String?>(null) }
+    var confirmRestart by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val loader = remember { ImageLoader.Builder(c).components { add(VideoFrameDecoder.Factory()) }.build() }
     fun reload() { scope.launch { items = withContext(Dispatchers.IO) { load(c) } } }
@@ -117,7 +126,7 @@ class Saved(c: Context, private val name: String) {
     }
     val view = LocalView.current
     LaunchedEffect(busy) { view.keepScreenOn = busy }
-    BackHandler(month != null) { if (grid != null) grid = null else { month = null; status = "" } }
+    BackHandler(month != null) { if (open != null) open = null else if (grid != null) grid = null else { month = null; status = "" } }
 
     @Composable fun Pic(i: Item, m: Modifier, fit: Boolean = false) =
         AsyncImage(i.uri, null, loader, m, contentScale = if (fit) ContentScale.Fit else ContentScale.Crop)
@@ -162,16 +171,36 @@ class Saved(c: Context, private val name: String) {
                     }
                     item { Text("Tieni premuto un mese per segnarlo come salvato sul PC", fontSize = 12.sp) }
                 }
+            } else if (all.any { it.key == open }) {
+                val i = all.first { it.key == open }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                        TextButton({ open = null }) { Text("Chiudi") }
+                        TextButton({ share(c, i) }) { Text("Condividi") }
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+                        if (i.video) {
+                            var player by remember { mutableStateOf<VideoView?>(null) }
+                            AndroidView({ VideoView(it).apply { setVideoURI(i.uri); seekTo(1); player = this } })
+                            Box(Modifier.fillMaxSize().clickable { player?.let { if (it.isPlaying) it.pause() else it.start() } }, Alignment.BottomCenter) { Text("Tocca per avviare o fermare") }
+                        } else Pic(i, Modifier.fillMaxSize(), fit = true)
+                    }
+                    Text(if (i.key in trash.set) "Scelta attuale: scartata" else if (i.key in kept.set) "Scelta attuale: tenuta" else "Ancora da rivedere")
+                    Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                        Button({ kept.put(kept.set - i.key); trash.put(trash.set + i.key); open = null }) { Text("🗑 Scarta") }
+                        Button({ trash.put(trash.set - i.key); kept.put(kept.set + i.key); open = null }) { Text("❤ Tieni") }
+                    }
+                }
             } else if (grid != null) {
                 val shown = all.filter { grid == false || it.key in trash.set }
                 Column {
                     if (grid == true) Button({
                         val req = MediaStore.createTrashRequest(c.contentResolver, shown.take(2000).map { it.uri }, true)
                         delete.launch(IntentSenderRequest.Builder(req.intentSender).build())
-                    }, enabled = shown.isNotEmpty()) { Text("Elimina tutte (tocca una foto per recuperarla)") }
+                    }, enabled = shown.isNotEmpty()) { Text("Elimina tutte") }
                     LazyVerticalGrid(GridCells.Fixed(3), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         items(shown, key = { it.key }) { i ->
-                            Pic(i, Modifier.aspectRatio(1f).clickable { if (grid == true) trash.put(trash.set - i.key) })
+                            Pic(i, Modifier.aspectRatio(1f).clickable { open = i.key })
                         }
                     }
                 }
@@ -210,6 +239,7 @@ class Saved(c: Context, private val name: String) {
                                     .pointerInput(Unit) { detectHorizontalDragGestures(
                                         onDragEnd = { if (x > 250) decide(i, true) else if (x < -250) decide(i, false) else x = 0f },
                                         onDragCancel = { x = 0f }) { _, d -> x += d } })
+                                FilledTonalButton({ share(c, i) }, Modifier.align(Alignment.TopEnd).padding(10.dp)) { Text("Condividi") }
                                 if (i.fav) Text("\u2665\uFE0E", Modifier.align(Alignment.BottomEnd).padding(18.dp), color = Color.White, fontSize = 36.sp)
                                 if (i.video) Text("▶ VIDEO · tocca", Modifier.padding(14.dp).background(Color(0xFFFF9800), RoundedCornerShape(50)).padding(14.dp, 8.dp), fontWeight = FontWeight.Bold)
                                 if (kotlin.math.abs(x) > 100) Text(if (x > 0) "TIENI" else "ELIMINA", Modifier.align(Alignment.Center)
@@ -229,6 +259,12 @@ class Saved(c: Context, private val name: String) {
                         Peek(pending.getOrNull(1), "Dopo")
                     }
                     TextButton({ grid = true }) { Text("Scartate (${all.count { it.key in trash.set }})") }
+                    if (all.any { it.key in kept.set }) TextButton({ confirmRestart = true }) { Text("Ricomincia il mese") }
+                    if (confirmRestart) AlertDialog(
+                        onDismissRequest = { confirmRestart = false },
+                        title = { Text("Rivedere di nuovo le foto tenute?") },
+                        confirmButton = { TextButton({ kept.put(kept.set - all.map { it.key }.toSet()); history.clear(); confirmRestart = false }) { Text("Ricomincia") } },
+                        dismissButton = { TextButton({ confirmRestart = false }) { Text("Annulla") } })
                     if (status.isNotEmpty()) Text(status, fontSize = 12.sp)
                 }
             }

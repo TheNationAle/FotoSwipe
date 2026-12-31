@@ -71,6 +71,11 @@ L'esportazione richiede spazio libero sull'iPhone. Una Live Photo diventa due fi
 ## Salvare un anno intero (iPhone e Android)
 Nella schermata dei mesi premi **Salva anno** accanto all'anno e lascia l'app aperta fino a "Fatto". Ottieni una cartella (es. `2026`) con una sottocartella per ogni mese, da copiare sul PC come quella di un mese. Serve molto spazio libero sul telefono.
 
+## Rivedere e condividere
+- In griglia o in **Scartate**, tocca una foto per aprirla a schermo intero e scegliere di nuovo.
+- **Ricomincia il mese** rimette da rivedere le foto tenute. Quelle in Scartate restano lì.
+- Il tasto **Condividi** invia la foto o il video alle altre app. Le Live Photo su iPhone vengono inviate come foto fissa.
+
 ---
 
 # Versione Android
